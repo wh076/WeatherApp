@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.weatherapp.controller.MainController"
+      spacing="20"
+      alignment="CENTER"
+      style="-fx-background-color: #f0f8ff;">
+
+    <padding>
+        <Insets top="40" right="40" bottom="40" left="40"/>
+    </padding>
+
+    <Label text="🌤️ Weather App - Прогноз погоды"
+           style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+
+    <Separator prefWidth="400"/>
+
+    <HBox spacing="10" alignment="CENTER">
+        <TextField fx:id="searchField"
+                   promptText="Введите город..."
+                   prefWidth="200"/>
+        <Button text="Поиск"
+                fx:id="searchButton"
+                onAction="#searchWeather"/>
+    </HBox>
+
+    <VBox fx:id="weatherInfoBox" spacing="15" alignment="CENTER" visible="false">
+        <Label fx:id="cityNameLabel"
+               style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+        <Label fx:id="temperatureLabel"
+               style="-fx-font-size: 48px; -fx-font-weight: bold; -fx-text-fill: #E74C3C;"/>
+        <Label fx:id="descriptionLabel"
+               style="-fx-font-size: 16px;"/>
+
+        <HBox spacing="20">
+            <Label fx:id="feelsLikeLabel"/>
+            <Label fx:id="humidityLabel"/>
+        </HBox>
+
+        <ProgressIndicator fx:id="loadingIndicator" visible="false"/>
+    </VBox>
+
+    <VBox fx:id="loadingBox" alignment="CENTER" spacing="10" visible="true">
+        <Label text="Загрузка погоды..."/>
+        <ProgressIndicator progress="-1"/>
+    </VBox>
+
+</VBox>

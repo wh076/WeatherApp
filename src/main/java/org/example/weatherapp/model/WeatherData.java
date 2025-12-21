@@ -18,10 +18,74 @@ public class WeatherData {
     private String description;
     private String iconCode;
     private LocalDateTime timestamp;
+    private int visibility; // км
+    private int cloudiness; // %
+    private String sunrise; // время восхода
+    private String sunset;  // время заката
 
     public WeatherData() {}
 
-    // Геттеры и сеттеры
+    // Геттеры и сеттеры для существующих полей...
+
+    // Дополняем геттеры и сеттеры:
+    public int getVisibility() { return visibility; }
+    public void setVisibility(int visibility) { this.visibility = visibility; }
+
+    public int getCloudiness() { return cloudiness; }
+    public void setCloudiness(int cloudiness) { this.cloudiness = cloudiness; }
+
+    public String getSunrise() { return sunrise; }
+    public void setSunrise(String sunrise) { this.sunrise = sunrise; }
+
+    public String getSunset() { return sunset; }
+    public void setSunset(String sunset) { this.sunset = sunset; }
+
+    /**
+     * Получить URL иконки погоды
+     */
+    public String getIconUrl() {
+        if (iconCode != null && !iconCode.isEmpty()) {
+            return "https://openweathermap.org/img/wn/" + iconCode + "@2x.png";
+        }
+        return null;
+    }
+
+    /**
+     * Получить температуру в отформатированном виде
+     */
+    public String getFormattedTemperature() {
+        return String.format("%.1f°C", temperature);
+    }
+
+    /**
+     * Получить ощущаемую температуру
+     */
+    public String getFormattedFeelsLike() {
+        return String.format("%.1f°C", feelsLike);
+    }
+
+    /**
+     * Получить диапазон температур
+     */
+    public String getTemperatureRange() {
+        return String.format("%.1f°C / %.1f°C", tempMin, tempMax);
+    }
+
+    /**
+     * Получить форматированную скорость ветра
+     */
+    public String getFormattedWindSpeed() {
+        return String.format("%.1f м/с", windSpeed);
+    }
+
+    /**
+     * Получить форматированное давление
+     */
+    public String getFormattedPressure() {
+        return String.format("%.0f гПа", pressure);
+    }
+
+    // Существующие геттеры и сеттеры (уже были в твоем коде)
     public City getCity() { return city; }
     public void setCity(City city) { this.city = city; }
 
@@ -60,7 +124,10 @@ public class WeatherData {
 
     @Override
     public String toString() {
-        return String.format("Погода в %s: %.1f°C, %s",
-                city != null ? city.getName() : "Unknown", temperature, description);
+        return String.format("Погода в %s: %.1f°C, %s (ощущается как %.1f°C)",
+                city != null ? city.getName() : "Unknown",
+                temperature,
+                description != null ? description : "Unknown",
+                feelsLike);
     }
 }
