@@ -32,8 +32,6 @@
    - **Прогноз на 4 следующих дня** в краткой форме
 3. **Сохранение** выбранного города в БД для следующего запуска
 
-> [!TIP]
-> **Автодополнение** при поиске показывает до 5 вариантов через Geocoding API
 
 ---
 
@@ -42,9 +40,10 @@
 | Особенность | Описание |
 |-------------|----------|
 | **🌐 API Integration** | Использование OpenWeatherMap API |
-| **💾 Локальное хранение** | База данных H2 для настроек и истории |
+| **💾 Локальное хранение данных (H2)** | Города, настройки, история поиска |
 | **📶 Офлайн-работа** | Кэширование данных для работы без интернета |
 | **📊 Логирование** | SLF4J + Logback для мониторинга |
+| **🔑 Безопасное хранение API-ключа** | Через config.properties (не в коде) |
 
 ### 📝 Логирование
 - **Действия пользователя** (поиск, просмотр) → **в консоль**
@@ -57,39 +56,53 @@
 ### 📊 ER-диаграмма
 ```mermaid
 erDiagram
-    USERS {
-        int user_id PK
-        string username UK
-        string email UK
-        string password_hash
-        int default_city_id FK
-        string temperature_unit
-        timestamp created_at
-    }
-    
+    CITIES ||--o{ WEATHER_CACHE : "имеет"
+    CITIES ||--o{ FORECAST_CACHE : "имеет"
+    CITIES ||--o{ SEARCH_HISTORY : "искался"
+    APP_SETTINGS }o--|| CITIES : "имеет_город_по_умолчанию"
+
     CITIES {
-        int city_id PK
+        int id PK
         string name
         string country_code
         decimal latitude
         decimal longitude
-        timestamp added_at
+        timestamp last_searched
     }
     
     WEATHER_CACHE {
         int cache_id PK
         int city_id FK
-        json weather_data
+        string weather_data
         timestamp cached_at
         timestamp expires_at
     }
     
-    USERS ||--o{ CITIES : "имеет_избранные"
-    CITIES ||--o{ WEATHER_CACHE : "хранит_данные"
+    FORECAST_CACHE {
+        int cache_id PK
+        int city_id FK
+        string forecast_data
+        timestamp cached_at
+        timestamp expires_at
+    }
+    
+    SEARCH_HISTORY {
+        int id PK
+        int city_id FK
+        string city_name
+        timestamp searched_at
+    }
+    
+    APP_SETTINGS {
+        string setting_key PK
+        string setting_value
+        int default_city_id FK
+        timestamp updated_at
+    }
 ```
 
 ### 🗃️ Ключевые таблицы
-1. **`USERS`** - данные пользователей
+1. **`APP_SETTINGS`** - данные пользователей
 2. **`CITIES`** - информация о городах
 3. **`WEATHER_CACHE`** - кэшированные данные погоды
 4. **`SEARCH_HISTORY`** - история поиска
@@ -123,13 +136,14 @@ erDiagram
 ## 🔧 Технологический стек
 
 ### 💻 Основные технологии
-- **Java 21** + **JavaFX 21** - интерфейс
+- **Java 8** + **JavaFX 18** - интерфейс
 - **Maven** - сборка проекта
 
 ### 📦 Зависимости
+- **H2 Database** — локальное embedded-хранилище
 - **SLF4J + Logback** - логирование
 - **Gson** - работа с JSON
-- **Apache HttpClient** - HTTP запросы
+- **Встроенный HttpConnection** - HTTP запросы
 
 ---
 
@@ -139,8 +153,10 @@ erDiagram
 -  Отображение текущей погоды
 -  Прогноз на 4 дня
 -  Локальное хранение настроек
--  Офлайн-режим
+-  Офлайн-режим (через кэширование)
 -  Логирование действий и ошибок
+-  Безопасное хранение API-ключа
+-  Обработка ошибок через MessageBox
 
 ---
 
