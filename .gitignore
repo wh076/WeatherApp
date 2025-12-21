@@ -32,6 +32,10 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+.idea/
+encodings.xml
+# И возможно WeatherApp/ если это сборка
+
 ### VS Code ###
 .vscode/
 

@@ -1,4 +1,67 @@
 package org.example.weatherapp.model;
 
+import java.time.LocalDateTime;
+
+/**
+ * Модель текущей погоды
+ */
 public class WeatherData {
+    private City city;
+    private double temperature;
+    private double feelsLike;
+    private double tempMin;
+    private double tempMax;
+    private int humidity;
+    private double pressure;
+    private double windSpeed;
+    private String windDirection;
+    private String description;
+    private String iconCode;
+    private LocalDateTime timestamp;
+
+    // Конструкторы
+    public WeatherData() {}
+
+    // Геттеры и сеттеры
+    public City getCity() { return city; }
+    public void setCity(City city) { this.city = city; }
+
+    public double getTemperature() { return temperature; }
+    public void setTemperature(double temperature) { this.temperature = temperature; }
+
+    public double getFeelsLike() { return feelsLike; }
+    public void setFeelsLike(double feelsLike) { this.feelsLike = feelsLike; }
+
+    public double getTempMin() { return tempMin; }
+    public void setTempMin(double tempMin) { this.tempMin = tempMin; }
+
+    public double getTempMax() { return tempMax; }
+    public void setTempMax(double tempMax) { this.tempMax = tempMax; }
+
+    public int getHumidity() { return humidity; }
+    public void setHumidity(int humidity) { this.humidity = humidity; }
+
+    public double getPressure() { return pressure; }
+    public void setPressure(double pressure) { this.pressure = pressure; }
+
+    public double getWindSpeed() { return windSpeed; }
+    public void setWindSpeed(double windSpeed) { this.windSpeed = windSpeed; }
+
+    public String getWindDirection() { return windDirection; }
+    public void setWindDirection(String windDirection) { this.windDirection = windDirection; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public String getIconCode() { return iconCode; }
+    public void setIconCode(String iconCode) { this.iconCode = iconCode; }
+
+    public LocalDateTime getTimestamp() { return timestamp; }
+    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
+
+    @Override
+    public String toString() {
+        return String.format("Погода в %s: %.1f°C, %s",
+                city.getName(), temperature, description);
+    }
 }
