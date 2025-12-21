@@ -1,203 +1,173 @@
 package org.example.weatherapp.service;
 
-import org.example.weatherapp.exception.WeatherApiException;
 import org.example.weatherapp.model.City;
-import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
-import org.example.weatherapp.util.ApiConfig;
-import org.example.weatherapp.util.HttpClient;
+import org.example.weatherapp.util.ApiClient;
 import org.example.weatherapp.util.JsonParser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * Основной сервис для работы с погодными данными
- */
 public class WeatherService {
-    private static final Logger logger = LoggerFactory.getLogger(WeatherService.class);
-    private static final Logger userLogger = LoggerFactory.getLogger("USER");
+    private final ApiClient apiClient;
 
-    private final DatabaseService databaseService;
-    private final GeocodingService geocodingService;
-
-    public WeatherService(DatabaseService databaseService, GeocodingService geocodingService) {
-        this.databaseService = databaseService;
-        this.geocodingService = geocodingService;
-        logger.info("WeatherService инициализирован");
+    public WeatherService() {
+        this.apiClient = new ApiClient();
+        System.out.println("WeatherService инициализирован");
     }
 
     /**
-     * Получить текущую погоду для города
+     * Получить погоду для города
      */
-    public WeatherData getCurrentWeather(City city) throws WeatherApiException {
-        userLogger.info("Запрос погоды для города: {}", city.getName());
-        logger.debug("Получение погоды для: {}", city);
-
+    public Optional<WeatherData> getWeatherForCity(String cityName, String countryCode) {
         try {
-            // Проверяем кэш в БД (позже реализуем)
-            // TODO: Добавить проверку кэша
+            System.out.println("Поиск погоды для города: " + cityName + ", страна: " + countryCode);
 
-            // Получаем данные из API
-            String url = ApiConfig.getCurrentWeatherUrl(
-                    city.getLatitude(),
-                    city.getLongitude(),
-                    ApiConfig.UNITS_METRIC,
-                    ApiConfig.LANGUAGE_RU
-            );
-
-            logger.debug("Запрос к API: {}", url);
-            String jsonResponse = HttpClient.get(url);
-
-            // Парсим ответ
-            WeatherData weatherData = JsonParser.parseCurrentWeather(jsonResponse, city);
-
-            // Сохраняем в историю поиска
-            databaseService.saveSearchHistory(city.getName());
-
-            userLogger.info("Погода получена: {}°C, {}",
-                    weatherData.getTemperature(), weatherData.getDescription());
-
-            return weatherData;
-
-        } catch (Exception e) {
-            logger.error("Ошибка получения погоды для {}: {}", city.getName(), e.getMessage());
-            userLogger.error("Не удалось получить погоду для {}", city.getName());
-            throw new WeatherApiException("Ошибка получения данных погоды для " + city.getName(), e);
-        }
-    }
-
-    /**
-     * Получить прогноз погоды на 4 дня для города
-     */
-    public List<Forecast> get4DayForecast(City city) throws WeatherApiException {
-        userLogger.info("Запрос прогноза для города: {}", city.getName());
-        logger.debug("Получение прогноза для: {}", city);
-
-        try {
-            // Получаем данные из API
-            String url = ApiConfig.getForecastUrl(
-                    city.getLatitude(),
-                    city.getLongitude(),
-                    ApiConfig.UNITS_METRIC,
-                    ApiConfig.LANGUAGE_RU
-            );
-
-            logger.debug("Запрос прогноза к API: {}", url);
-            String jsonResponse = HttpClient.get(url);
-
-            // Парсим ответ
-            List<Forecast> forecasts = JsonParser.parseForecast(jsonResponse);
-
-            if (forecasts.isEmpty()) {
-                logger.warn("Прогноз не получен для города: {}", city.getName());
-                userLogger.warn("Прогноз не доступен для {}", city.getName());
-            } else {
-                logger.info("Получено {} прогнозов для {}", forecasts.size(), city.getName());
-                userLogger.info("Прогноз получен на {} дней", forecasts.size());
-            }
-
-            return forecasts;
-
-        } catch (Exception e) {
-            logger.error("Ошибка получения прогноза для {}: {}", city.getName(), e.getMessage());
-            userLogger.error("Не удалось получить прогноз для {}", city.getName());
-            throw new WeatherApiException("Ошибка получения прогноза для " + city.getName(), e);
-        }
-    }
-
-    /**
-     * Получить текущую погоду по названию города
-     */
-    public WeatherData getCurrentWeather(String cityName) throws WeatherApiException {
-        userLogger.info("Поиск погоды для: {}", cityName);
-
-        try {
-            // Ищем город через геокодирование
-            List<City> cities = geocodingService.searchCities(cityName, 1);
+            // 1. Сначала ищем координаты города через геокодинг
+            List<City> cities = searchCities(cityName);
 
             if (cities.isEmpty()) {
-                logger.warn("Город не найден: {}", cityName);
-                userLogger.warn("Город '{}' не найден", cityName);
-                throw new WeatherApiException("Город не найден: " + cityName);
+                System.err.println("Город '" + cityName + "' не найден через геокодинг");
+
+                // Пробуем прямой запрос погоды по имени города
+                System.out.println("Пробуем прямой запрос погоды для: " + cityName);
+                return getWeatherDirectly(cityName, countryCode);
             }
 
-            City city = cities.get(0);
+            // 2. Выбираем город с учетом кода страны
+            City selectedCity = selectCityFromList(cities, countryCode, cityName);
 
-            // Сохраняем город в БД
-            databaseService.saveCity(city);
+            if (selectedCity == null) {
+                System.err.println("Не удалось выбрать подходящий город из списка");
+                return Optional.empty();
+            }
 
-            return getCurrentWeather(city);
+            // 3. Получаем погоду по координатам
+            System.out.println("Запрашиваем погоду для: " + selectedCity.getName() +
+                    ", lat=" + selectedCity.getLatitude() + ", lon=" + selectedCity.getLongitude());
+
+            String weatherJson = apiClient.getWeatherByCoords(
+                    selectedCity.getLatitude(),
+                    selectedCity.getLongitude()
+            );
+
+            if (weatherJson == null || weatherJson.isEmpty()) {
+                System.err.println("Не удалось получить данные о погоде для " + selectedCity.getName());
+                return Optional.empty();
+            }
+
+            // 4. Парсим данные
+            WeatherData weatherData = JsonParser.parseCurrentWeather(weatherJson, selectedCity);
+            System.out.println("Погода успешно получена для: " + selectedCity.getName());
+            return Optional.of(weatherData);
 
         } catch (Exception e) {
-            logger.error("Ошибка получения погоды по названию: {}", e.getMessage());
-            throw new WeatherApiException("Не удалось получить погоду для " + cityName, e);
+            System.err.println("Ошибка при получении погоды: " + e.getMessage());
+            e.printStackTrace();
+            return Optional.empty();
         }
     }
 
     /**
-     * Получить погоду и прогноз для города
+     * Поиск городов по названию
      */
-    public Object[] getWeatherWithForecast(City city) throws WeatherApiException {
-        userLogger.info("Запрос погоды и прогноза для: {}", city.getName());
-
+    public List<City> searchCities(String query) {
         try {
-            // Получаем текущую погоду
-            WeatherData currentWeather = getCurrentWeather(city);
+            System.out.println("Поиск городов по запросу: '" + query + "'");
 
-            // Получаем прогноз
-            List<Forecast> forecast = get4DayForecast(city);
+            if (query == null || query.trim().isEmpty()) {
+                System.out.println("Пустой запрос для поиска городов");
+                return new ArrayList<>();
+            }
 
-            return new Object[] { currentWeather, forecast };
+            String json = apiClient.searchCities(query);
+
+            if (json == null || json.isEmpty()) {
+                System.out.println("Пустой ответ от API при поиске городов");
+                return new ArrayList<>();
+            }
+
+            List<City> cities = JsonParser.parseCityList(json);
+            System.out.println("Найдено " + cities.size() + " городов для запроса '" + query + "'");
+            return cities;
 
         } catch (Exception e) {
-            logger.error("Ошибка получения полных данных для {}: {}", city.getName(), e.getMessage());
-            throw new WeatherApiException("Не удалось получить полные данные для " + city.getName(), e);
+            System.err.println("Ошибка при поиске городов: " + e.getMessage());
+            return new ArrayList<>();
         }
     }
 
     /**
-     * Тестирование подключения к API
+     * Прямой запрос погоды по имени города
      */
-    public boolean testApiConnection() {
-        logger.info("Тестирование API соединения...");
-        userLogger.info("Проверка соединения с сервисом погоды...");
+    private Optional<WeatherData> getWeatherDirectly(String cityName, String countryCode) {
+        try {
+            String weatherJson = apiClient.getWeatherByCityName(cityName);
 
-        boolean apiOk = HttpClient.testApiConnection();
+            if (weatherJson == null || weatherJson.isEmpty()) {
+                return Optional.empty();
+            }
 
-        if (apiOk) {
-            logger.info("API тест пройден успешно");
-            userLogger.info("Соединение с сервисом погоды установлено");
-            return true;
-        } else {
-            logger.error("API тест не пройден");
-            userLogger.error("Ошибка соединения с сервисом погоды");
-            return false;
+            // Создаем временный объект города
+            City city = new City();
+            city.setName(cityName);
+            city.setCountryCode(countryCode != null ? countryCode : "Unknown");
+
+            WeatherData weatherData = JsonParser.parseCurrentWeather(weatherJson, city);
+            System.out.println("Погода получена через прямой запрос для: " + cityName);
+            return Optional.of(weatherData);
+
+        } catch (Exception e) {
+            System.err.println("Ошибка при прямом запросе погоды: " + e.getMessage());
+            return Optional.empty();
         }
     }
 
     /**
-     * Получить погоду для последнего сохраненного города
+     * Выбор города из списка с учетом кода страны
      */
-    public WeatherData getLastCityWeather() throws WeatherApiException {
-        logger.info("Получение погоды для последнего города");
+    private City selectCityFromList(List<City> cities, String countryCode, String originalQuery) {
+        System.out.println("Выбор города из " + cities.size() + " вариантов, код страны: " + countryCode);
 
-        City lastCity = databaseService.getLastCity();
+        // Если код страны не указан, берем первый город
+        if (countryCode == null || countryCode.isEmpty()) {
+            City city = cities.get(0);
+            System.out.println("Код страны не указан, выбираем первый город: " +
+                    city.getName() + ", " + city.getCountryCode());
+            return city;
+        }
 
-        if (lastCity != null) {
-            userLogger.info("Загружен последний город: {}", lastCity.getName());
-            return getCurrentWeather(lastCity);
-        } else {
-            // Если нет сохраненных городов, используем город по умолчанию
-            String defaultCityName = databaseService.getSetting("default_city");
-            if (defaultCityName != null && !defaultCityName.isEmpty()) {
-                userLogger.info("Используем город по умолчанию: {}", defaultCityName);
-                return getCurrentWeather(defaultCityName);
-            } else {
-                userLogger.info("Используем Москву по умолчанию");
-                return getCurrentWeather("Moscow");
+        // Ищем город с точным совпадением кода страны
+        for (City city : cities) {
+            if (city.getCountryCode() != null &&
+                    city.getCountryCode().equalsIgnoreCase(countryCode)) {
+                System.out.println("Найден город с нужным кодом страны: " +
+                        city.getName() + ", " + city.getCountryCode());
+                return city;
             }
         }
+
+        // Ищем город, где название точно совпадает с запросом
+        for (City city : cities) {
+            if (city.getName().equalsIgnoreCase(originalQuery)) {
+                System.out.println("Найден город с точным совпадением имени: " +
+                        city.getName() + ", " + city.getCountryCode());
+                return city;
+            }
+        }
+
+        // Если ничего не нашли, берем первый город
+        City city = cities.get(0);
+        System.out.println("Не найден город с кодом страны '" + countryCode +
+                "', выбираем первый: " + city.getName() + ", " + city.getCountryCode());
+        return city;
+    }
+
+    /**
+     * Проверка соединения с API
+     */
+    public boolean testConnection() {
+        return apiClient.testConnection();
     }
 }
