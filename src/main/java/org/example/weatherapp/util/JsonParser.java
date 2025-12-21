@@ -101,12 +101,13 @@ public class JsonParser {
 
                 Forecast forecast = new Forecast();
 
-                // Дата
+                // Дата - ИСПРАВЛЕННАЯ СТРОКА!
                 long dt = dayData.get("dt").getAsLong();
-                forecast.setDate(LocalDate.ofInstant(
-                        Instant.ofEpochSecond(dt),
-                        ZoneId.systemDefault()
-                ));
+                forecast.setDate(
+                        Instant.ofEpochSecond(dt)         // Создаем Instant из timestamp
+                                .atZone(ZoneId.systemDefault()) // Конвертируем в ZonedDateTime
+                                .toLocalDate()                  // Получаем LocalDate
+                );
 
                 // Температуры
                 JsonObject temp = dayData.getAsJsonObject("main");
