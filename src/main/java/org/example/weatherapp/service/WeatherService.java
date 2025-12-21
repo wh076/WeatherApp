@@ -2,6 +2,7 @@ package org.example.weatherapp.service;
 
 import org.example.weatherapp.exception.WeatherApiException;
 import org.example.weatherapp.model.City;
+import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
 import org.example.weatherapp.util.ApiConfig;
 import org.example.weatherapp.util.HttpClient;
@@ -68,6 +69,45 @@ public class WeatherService {
     }
 
     /**
+     * Получить прогноз погоды на 4 дня для города
+     */
+    public List<Forecast> get4DayForecast(City city) throws WeatherApiException {
+        userLogger.info("Запрос прогноза для города: {}", city.getName());
+        logger.debug("Получение прогноза для: {}", city);
+
+        try {
+            // Получаем данные из API
+            String url = ApiConfig.getForecastUrl(
+                    city.getLatitude(),
+                    city.getLongitude(),
+                    ApiConfig.UNITS_METRIC,
+                    ApiConfig.LANGUAGE_RU
+            );
+
+            logger.debug("Запрос прогноза к API: {}", url);
+            String jsonResponse = HttpClient.get(url);
+
+            // Парсим ответ
+            List<Forecast> forecasts = JsonParser.parseForecast(jsonResponse);
+
+            if (forecasts.isEmpty()) {
+                logger.warn("Прогноз не получен для города: {}", city.getName());
+                userLogger.warn("Прогноз не доступен для {}", city.getName());
+            } else {
+                logger.info("Получено {} прогнозов для {}", forecasts.size(), city.getName());
+                userLogger.info("Прогноз получен на {} дней", forecasts.size());
+            }
+
+            return forecasts;
+
+        } catch (Exception e) {
+            logger.error("Ошибка получения прогноза для {}: {}", city.getName(), e.getMessage());
+            userLogger.error("Не удалось получить прогноз для {}", city.getName());
+            throw new WeatherApiException("Ошибка получения прогноза для " + city.getName(), e);
+        }
+    }
+
+    /**
      * Получить текущую погоду по названию города
      */
     public WeatherData getCurrentWeather(String cityName) throws WeatherApiException {
@@ -93,6 +133,27 @@ public class WeatherService {
         } catch (Exception e) {
             logger.error("Ошибка получения погоды по названию: {}", e.getMessage());
             throw new WeatherApiException("Не удалось получить погоду для " + cityName, e);
+        }
+    }
+
+    /**
+     * Получить погоду и прогноз для города
+     */
+    public Object[] getWeatherWithForecast(City city) throws WeatherApiException {
+        userLogger.info("Запрос погоды и прогноза для: {}", city.getName());
+
+        try {
+            // Получаем текущую погоду
+            WeatherData currentWeather = getCurrentWeather(city);
+
+            // Получаем прогноз
+            List<Forecast> forecast = get4DayForecast(city);
+
+            return new Object[] { currentWeather, forecast };
+
+        } catch (Exception e) {
+            logger.error("Ошибка получения полных данных для {}: {}", city.getName(), e.getMessage());
+            throw new WeatherApiException("Не удалось получить полные данные для " + city.getName(), e);
         }
     }
 

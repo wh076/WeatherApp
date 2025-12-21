@@ -7,8 +7,10 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import org.example.weatherapp.model.City;
+import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
 import org.example.weatherapp.service.DatabaseService;
 import org.example.weatherapp.service.GeocodingService;
@@ -48,6 +50,9 @@ public class MainController {
 
     @FXML private Label sunriseLabel;
     @FXML private Label sunsetLabel;
+
+    @FXML private Label forecastTitle;
+    @FXML private HBox forecastContainer;
 
     @FXML private VBox weatherInfoBox;
     @FXML private VBox loadingBox;
@@ -133,6 +138,12 @@ public class MainController {
         if (loadingBox != null) {
             loadingBox.setVisible(true);
         }
+        if (forecastContainer != null) {
+            forecastContainer.getChildren().clear();
+        }
+        if (forecastTitle != null) {
+            forecastTitle.setVisible(false);
+        }
     }
 
     private void testConnections() {
@@ -206,15 +217,23 @@ public class MainController {
         if (loadingBox != null) {
             loadingBox.setVisible(false);
         }
+        if (forecastContainer != null) {
+            forecastContainer.getChildren().clear();
+        }
+        if (forecastTitle != null) {
+            forecastTitle.setVisible(false);
+        }
 
         // Выполняем поиск в отдельном потоке
         new Thread(() -> {
             try {
                 // Используем final копию
                 WeatherData weatherData = weatherService.getCurrentWeather(finalQuery);
+                List<Forecast> forecasts = weatherService.get4DayForecast(weatherData.getCity());
 
                 Platform.runLater(() -> {
                     updateWeatherDisplay(weatherData);
+                    updateForecastDisplay(forecasts);
                     if (loadingIndicator != null) {
                         loadingIndicator.setVisible(false);
                     }
@@ -253,13 +272,21 @@ public class MainController {
         if (loadingBox != null) {
             loadingBox.setVisible(false);
         }
+        if (forecastContainer != null) {
+            forecastContainer.getChildren().clear();
+        }
+        if (forecastTitle != null) {
+            forecastTitle.setVisible(false);
+        }
 
         new Thread(() -> {
             try {
                 WeatherData weatherData = weatherService.getLastCityWeather();
+                List<Forecast> forecasts = weatherService.get4DayForecast(weatherData.getCity());
 
                 Platform.runLater(() -> {
                     updateWeatherDisplay(weatherData);
+                    updateForecastDisplay(forecasts);
                     if (loadingIndicator != null) {
                         loadingIndicator.setVisible(false);
                     }
@@ -352,6 +379,121 @@ public class MainController {
 
             userLogger.info("Погода обновлена: {}", weatherData.toString());
         }
+    }
+
+    /**
+     * Обновить отображение прогноза
+     */
+    private void updateForecastDisplay(List<Forecast> forecasts) {
+        logger.debug("Обновление отображения прогноза: {} дней", forecasts == null ? 0 : forecasts.size());
+
+        if (forecastContainer == null || forecasts == null || forecasts.isEmpty()) {
+            logger.warn("Нет данных прогноза или контейнера");
+            return;
+        }
+
+        // Очищаем контейнер
+        forecastContainer.getChildren().clear();
+
+        // Добавляем карточки прогноза (максимум 4)
+        int forecastCount = Math.min(4, forecasts.size());
+        for (int i = 0; i < forecastCount; i++) {
+            Forecast forecast = forecasts.get(i);
+            VBox forecastCard = createForecastCard(forecast);
+            forecastContainer.getChildren().add(forecastCard);
+        }
+
+        // Показываем заголовок
+        if (forecastTitle != null) {
+            forecastTitle.setVisible(true);
+            forecastTitle.setText("Прогноз на " + forecastCount + " дня");
+        }
+
+        logger.info("Прогноз обновлен: {} карточек", forecastCount);
+    }
+
+    /**
+     * Создать карточку прогноза
+     */
+    private VBox createForecastCard(Forecast forecast) {
+        VBox card = new VBox();
+        card.setSpacing(8);
+        card.setPadding(new javafx.geometry.Insets(10));
+        card.setStyle("-fx-background-color: rgba(255,255,255,0.9); " +
+                "-fx-background-radius: 10; " +
+                "-fx-border-radius: 10; " +
+                "-fx-border-color: #3498db; " +
+                "-fx-border-width: 1; " +
+                "-fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);");
+        card.setPrefWidth(120);
+        card.setMinWidth(120);
+        card.setMaxWidth(120);
+        card.setAlignment(javafx.geometry.Pos.CENTER);
+
+        // День недели
+        Label dayLabel = new Label(forecast.getDayOfWeek());
+        dayLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;");
+
+        // Дата
+        Label dateLabel = new Label(forecast.getFormattedDate());
+        dateLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7F8C8D;");
+
+        // Иконка погоды
+        ImageView icon = new ImageView();
+        icon.setFitWidth(40);
+        icon.setFitHeight(40);
+        icon.setPreserveRatio(true);
+        try {
+            String iconUrl = forecast.getIconUrl();
+            if (iconUrl != null) {
+                Image image = new Image(iconUrl, 40, 40, true, true);
+                icon.setImage(image);
+            }
+        } catch (Exception e) {
+            logger.error("Ошибка загрузки иконки прогноза: {}", e.getMessage());
+        }
+
+        // Температура днем
+        Label tempLabel = new Label(forecast.getFormattedTempDay());
+        tempLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #E74C3C;");
+
+        // Температура ночью
+        Label tempNightLabel = new Label("Ночью: " + forecast.getFormattedTempNight());
+        tempNightLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #7F8C8D;");
+
+        // Осадки
+        HBox precipBox = new HBox(3);
+        precipBox.setAlignment(javafx.geometry.Pos.CENTER);
+
+        Label precipIcon = new Label("☔");
+        precipIcon.setStyle("-fx-font-size: 12px;");
+
+        Label precipLabel = new Label(forecast.getFormattedPrecipitation());
+        precipLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #3498db;");
+
+        precipBox.getChildren().addAll(precipIcon, precipLabel);
+
+        card.getChildren().addAll(dayLabel, dateLabel, icon, tempLabel, tempNightLabel, precipBox);
+
+        // Добавляем всплывающую подсказку с деталями
+        String tooltipText = String.format(
+                "%s\n" +
+                        "Температура: %s°C (ночью %s°C)\n" +
+                        "Осадки: %s\n" +
+                        "Ветер: %s м/с\n" +
+                        "Влажность: %d%%",
+                forecast.getDescription(),
+                forecast.getFormattedTempDay(),
+                forecast.getFormattedTempNight(),
+                forecast.getFormattedPrecipitation(),
+                forecast.getFormattedWindSpeed(),
+                forecast.getHumidity()
+        );
+
+        Tooltip tooltip = new Tooltip(tooltipText);
+        Tooltip.install(card, tooltip);
+
+        return card;
     }
 
     private void showAlert(final String message) {

@@ -2,11 +2,13 @@ package org.example.weatherapp.util;
 
 import com.google.gson.*;
 import org.example.weatherapp.model.City;
+import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -79,6 +81,88 @@ public class JsonParser {
         } catch (Exception e) {
             logger.error("Ошибка парсинга JSON погоды: {}", e.getMessage());
             throw new RuntimeException("Не удалось распарсить данные погоды", e);
+        }
+    }
+
+    /**
+     * Парсинг прогноза погоды на 4 дня
+     */
+    public static List<Forecast> parseForecast(String json) {
+        logger.debug("Парсинг прогноза погоды");
+        List<Forecast> forecasts = new ArrayList<>();
+
+        try {
+            JsonObject root = gson.fromJson(json, JsonObject.class);
+            JsonArray list = root.getAsJsonArray("list");
+
+            // Берем первые 4 дня (один прогноз в день)
+            for (int i = 0; i < Math.min(4, list.size()); i++) {
+                JsonObject dayData = list.get(i).getAsJsonObject();
+
+                Forecast forecast = new Forecast();
+
+                // Дата
+                long dt = dayData.get("dt").getAsLong();
+                forecast.setDate(LocalDate.ofInstant(
+                        Instant.ofEpochSecond(dt),
+                        ZoneId.systemDefault()
+                ));
+
+                // Температуры
+                JsonObject temp = dayData.getAsJsonObject("main");
+                forecast.setTempDay(temp.get("temp").getAsDouble());
+                forecast.setTempMin(temp.get("temp_min").getAsDouble());
+                forecast.setTempMax(temp.get("temp_max").getAsDouble());
+
+                // Ночная температура (приблизительно)
+                if (temp.has("temp_night")) {
+                    forecast.setTempNight(temp.get("temp_night").getAsDouble());
+                } else {
+                    // Если нет night температуры, используем min
+                    forecast.setTempNight(temp.get("temp_min").getAsDouble());
+                }
+
+                forecast.setPressure(temp.get("pressure").getAsDouble());
+                forecast.setHumidity(temp.get("humidity").getAsInt());
+
+                // Ветер
+                JsonObject wind = dayData.getAsJsonObject("wind");
+                forecast.setWindSpeed(wind.get("speed").getAsDouble());
+                if (wind.has("deg")) {
+                    forecast.setWindDirection(getWindDirection(wind.get("deg").getAsDouble()));
+                }
+
+                // Осадки
+                if (dayData.has("pop")) {
+                    forecast.setPop(dayData.get("pop").getAsDouble());
+                }
+
+                if (dayData.has("rain")) {
+                    JsonObject rain = dayData.getAsJsonObject("rain");
+                    forecast.setPrecipitation(rain.get("3h").getAsDouble());
+                } else if (dayData.has("snow")) {
+                    JsonObject snow = dayData.getAsJsonObject("snow");
+                    forecast.setPrecipitation(snow.get("3h").getAsDouble());
+                }
+
+                // Погодные условия
+                JsonArray weatherArray = dayData.getAsJsonArray("weather");
+                JsonObject weather = weatherArray.get(0).getAsJsonObject();
+                forecast.setDescription(weather.get("description").getAsString());
+                forecast.setIconCode(weather.get("icon").getAsString());
+
+                forecasts.add(forecast);
+
+                logger.debug("Прогноз добавлен: {}", forecast);
+            }
+
+            logger.info("Успешно распарсено {} прогнозов", forecasts.size());
+            return forecasts;
+
+        } catch (Exception e) {
+            logger.error("Ошибка парсинга прогноза: {}", e.getMessage());
+            // Возвращаем пустой список вместо исключения
+            return new ArrayList<>();
         }
     }
 

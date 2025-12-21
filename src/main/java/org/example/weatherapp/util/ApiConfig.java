@@ -14,6 +14,7 @@ public class ApiConfig {
     public static final String BASE_URL = "https://api.openweathermap.org";
     public static final String CURRENT_WEATHER_URL = BASE_URL + "/data/2.5/weather";
     public static final String FORECAST_URL = BASE_URL + "/data/2.5/forecast";
+    public static final String DAILY_FORECAST_URL = BASE_URL + "/data/2.5/forecast/daily";
     public static final String GEOCODING_URL = BASE_URL + "/geo/1.0/direct";
     public static final String UNITS_METRIC = "metric";
     public static final String UNITS_IMPERIAL = "imperial";
@@ -22,6 +23,7 @@ public class ApiConfig {
     // Лимиты API
     public static final int CACHE_DURATION_MINUTES = 10;
     public static final int MAX_AUTOCOMPLETE_RESULTS = 5;
+    public static final int FORECAST_DAYS = 4;
 
     /**
      * Проверка валидности API ключа
@@ -37,7 +39,8 @@ public class ApiConfig {
             return false;
         }
 
-        logger.info("API ключ проверен (первые 8 символов): {}...", API_KEY.substring(0, 8));
+        logger.info("API ключ проверен (первые 8 символов): {}...",
+                API_KEY.substring(0, Math.min(8, API_KEY.length())));
         return true;
     }
 
@@ -50,11 +53,19 @@ public class ApiConfig {
     }
 
     /**
-     * Получить URL для прогноза
+     * Получить URL для прогноза на 4 дня
      */
     public static String getForecastUrl(double lat, double lon, String units, String lang) {
-        return String.format("%s?lat=%.4f&lon=%.4f&appid=%s&units=%s&lang=%s",
-                FORECAST_URL, lat, lon, API_KEY, units, lang);
+        return String.format("%s?lat=%.4f&lon=%.4f&cnt=%d&appid=%s&units=%s&lang=%s",
+                FORECAST_URL, lat, lon, FORECAST_DAYS, API_KEY, units, lang);
+    }
+
+    /**
+     * Получить URL для прогноза (daily)
+     */
+    public static String getDailyForecastUrl(double lat, double lon, String units, String lang, int days) {
+        return String.format("%s?lat=%.4f&lon=%.4f&cnt=%d&appid=%s&units=%s&lang=%s",
+                DAILY_FORECAST_URL, lat, lon, days, API_KEY, units, lang);
     }
 
     /**
