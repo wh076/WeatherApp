@@ -10,13 +10,11 @@ public class ConfigLoader {
     static {
         try (InputStream input = ConfigLoader.class.getClassLoader().getResourceAsStream("config.properties")) {
             if (input == null) {
-                System.err.println("Не найден config.properties");
-                throw new RuntimeException("Файл конфигурации отсутствует!");
+                throw new RuntimeException("Файл config.properties не найден!");
             }
             properties.load(input);
         } catch (IOException e) {
-            System.err.println("Ошибка загрузки config.properties: " + e.getMessage());
-            throw new RuntimeException("Не удалось загрузить конфигурацию", e);
+            throw new RuntimeException("Ошибка загрузки config.properties", e);
         }
     }
 
