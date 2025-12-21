@@ -9,16 +9,12 @@ import java.net.URLEncoder;
 public class ApiClient {
 
     public ApiClient() {
-        // Проверяем API ключ при создании
         if (!ApiConfig.isApiKeyValid()) {
             System.err.println("API ключ невалиден! Приложение может не работать.");
         }
         System.out.println("ApiClient создан");
     }
 
-    /**
-     * Выполнить HTTP GET запрос
-     */
     private String executeGetRequest(String urlString) {
         StringBuilder response = new StringBuilder();
 
@@ -29,8 +25,8 @@ public class ApiClient {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("User-Agent", "WeatherApp/1.0");
-            connection.setConnectTimeout(10000); // 10 секунд
-            connection.setReadTimeout(10000); // 10 секунд
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(10000);
 
             int responseCode = connection.getResponseCode();
             System.out.println("Ответ API: статус " + responseCode);
@@ -57,9 +53,6 @@ public class ApiClient {
         }
     }
 
-    /**
-     * Получить текущую погоду по координатам
-     */
     public String getWeatherByCoords(double lat, double lon) {
         try {
             String url = ApiConfig.getCurrentWeatherUrl(lat, lon,
@@ -84,7 +77,6 @@ public class ApiClient {
                 return "[]";
             }
 
-            // Кодируем запрос для URL
             String encodedQuery = URLEncoder.encode(query, "UTF-8");
             String url = ApiConfig.getGeocodingUrl(encodedQuery, ApiConfig.MAX_AUTOCOMPLETE_RESULTS);
 
@@ -103,18 +95,32 @@ public class ApiClient {
     }
 
     /**
-     * Получить прогноз погоды
+     * Получить прогноз погоды - ИСПРАВЛЕННАЯ ВЕРСИЯ
      */
     public String getForecast(double lat, double lon) {
         try {
-            String url = ApiConfig.getForecastUrl(lat, lon,
-                    ApiConfig.UNITS_METRIC, ApiConfig.LANGUAGE_RU);
+            // Используем правильный URL для 5-дневного прогноза
+            String encodedLang = URLEncoder.encode(ApiConfig.LANGUAGE_RU, "UTF-8");
+            String url = String.format("%s/data/2.5/forecast?lat=%.4f&lon=%.4f&appid=%s&units=%s&lang=%s",
+                    ApiConfig.BASE_URL, lat, lon, ApiConfig.API_KEY,
+                    ApiConfig.UNITS_METRIC, encodedLang);
 
             System.out.println("Запрос прогноза: lat=" + lat + ", lon=" + lon);
-            return executeGetRequest(url);
+            System.out.println("URL прогноза: " + url);
+
+            String result = executeGetRequest(url);
+
+            if (result != null && result.contains("\"cnt\":")) {
+                System.out.println("Прогноз успешно получен");
+            } else if (result != null && result.contains("\"cod\":\"404\"")) {
+                System.err.println("Прогноз не найден (404)");
+            }
+
+            return result;
 
         } catch (Exception e) {
             System.err.println("Ошибка при запросе прогноза: " + e.getMessage());
+            e.printStackTrace();
             return null;
         }
     }
@@ -125,7 +131,8 @@ public class ApiClient {
     public String getWeatherByCityName(String cityName) {
         try {
             String encodedCity = URLEncoder.encode(cityName, "UTF-8");
-            String url = ApiConfig.getWeatherByCityUrl(encodedCity,
+            String url = String.format("%s/data/2.5/weather?q=%s&appid=%s&units=%s&lang=%s",
+                    ApiConfig.BASE_URL, encodedCity, ApiConfig.API_KEY,
                     ApiConfig.UNITS_METRIC, ApiConfig.LANGUAGE_RU);
 
             System.out.println("Запрос погоды по названию: " + cityName);
@@ -142,11 +149,10 @@ public class ApiClient {
      */
     public boolean testConnection() {
         try {
-            // Пробуем запросить погоду для Лондона
             String testCity = "London";
             String encodedCity = URLEncoder.encode(testCity, "UTF-8");
-            String url = String.format("%s?q=%s&appid=%s",
-                    ApiConfig.CURRENT_WEATHER_URL, encodedCity, ApiConfig.API_KEY);
+            String url = String.format("%s/data/2.5/weather?q=%s&appid=%s",
+                    ApiConfig.BASE_URL, encodedCity, ApiConfig.API_KEY);
 
             System.out.println("Тестирование соединения с API...");
 

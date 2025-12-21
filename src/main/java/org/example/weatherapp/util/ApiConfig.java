@@ -8,7 +8,7 @@ public class ApiConfig {
     public static final String API_KEY = "222551e0a67edb6a50c27d0d37d1e122";
     public static final String BASE_URL = "https://api.openweathermap.org";
     public static final String CURRENT_WEATHER_URL = BASE_URL + "/data/2.5/weather";
-    public static final String FORECAST_URL = BASE_URL + "/data/2.5/forecast";
+    public static final String FORECAST_URL = BASE_URL + "/data/2.5/forecast";  // 5-day forecast
     public static final String GEOCODING_URL = BASE_URL + "/geo/1.0/direct";
     public static final String UNITS_METRIC = "metric";
     public static final String UNITS_IMPERIAL = "imperial";
@@ -44,14 +44,6 @@ public class ApiConfig {
     public static String getCurrentWeatherUrl(double lat, double lon, String units, String lang) {
         return String.format("%s?lat=%.4f&lon=%.4f&appid=%s&units=%s&lang=%s",
                 CURRENT_WEATHER_URL, lat, lon, API_KEY, units, lang);
-    }
-
-    /**
-     * Получить URL для прогноза на 4 дня
-     */
-    public static String getForecastUrl(double lat, double lon, String units, String lang) {
-        return String.format("%s?lat=%.4f&lon=%.4f&cnt=%d&appid=%s&units=%s&lang=%s",
-                FORECAST_URL, lat, lon, FORECAST_DAYS, API_KEY, units, lang);
     }
 
     /**

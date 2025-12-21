@@ -4,9 +4,13 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.*;
-import javafx.scene.layout.VBox;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
 import org.example.weatherapp.model.City;
+import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
 import org.example.weatherapp.service.LocationService;
 import org.example.weatherapp.service.WeatherService;
@@ -69,6 +73,7 @@ public class MainController {
             weatherInfoBox.setVisible(false);
             suggestionsList.setVisible(false);
             forecastTitle.setVisible(false);
+            forecastContainer.getChildren().clear();
 
             // Фокус на поле поиска
             Platform.runLater(() -> searchField.requestFocus());
@@ -165,6 +170,7 @@ public class MainController {
         showLoading(true);
         weatherInfoBox.setVisible(false);
         forecastTitle.setVisible(false);
+        forecastContainer.getChildren().clear();
 
         new Thread(() -> {
             try {
@@ -196,6 +202,9 @@ public class MainController {
                             updateWeatherDisplay(weatherData.get());
                             weatherInfoBox.setVisible(true);
                             System.out.println("Погода успешно загружена для местоположения: " + cityName);
+
+                            // Загружаем прогноз
+                            loadForecast(weatherData.get().getCity());
                         } else {
                             // Если не удалось получить погоду для текущего города,
                             // показываем приветственное сообщение
@@ -237,6 +246,7 @@ public class MainController {
         showLoading(true);
         weatherInfoBox.setVisible(false);
         forecastTitle.setVisible(false);
+        forecastContainer.getChildren().clear();
 
         System.out.println("Начинаем поиск погоды для: '" + query + "'");
 
@@ -269,6 +279,9 @@ public class MainController {
                         updateWeatherDisplay(weatherData.get());
                         weatherInfoBox.setVisible(true);
                         System.out.println("Погода успешно отображена для '" + finalCityName + "'");
+
+                        // Загружаем прогноз
+                        loadForecast(weatherData.get().getCity());
                     } else {
                         System.err.println("Не удалось получить погоду для: '" + query + "'");
                         showAlert("Ошибка",
@@ -330,12 +343,167 @@ public class MainController {
 
             // Показываем заголовок прогноза
             forecastTitle.setVisible(true);
-            forecastTitle.setText("Прогноз для " + weatherData.getCity().getName());
+            forecastTitle.setText("Прогноз на 4 дня для " + weatherData.getCity().getName());
 
         } catch (Exception e) {
             System.err.println("Ошибка при обновлении отображения погоды: " + e.getMessage());
             e.printStackTrace();
         }
+    }
+
+    /**
+     * Отобразить прогноз на 4 дня
+     */
+    private void displayForecast(List<Forecast> forecasts) {
+        try {
+            // Очищаем контейнер
+            forecastContainer.getChildren().clear();
+
+            // Создаем HBox для горизонтального расположения карточек
+            HBox forecastCards = new HBox(15);
+            forecastCards.setAlignment(javafx.geometry.Pos.CENTER);
+            forecastCards.setPadding(new Insets(10));
+
+            for (Forecast forecast : forecasts) {
+                // Создаем карточку для каждого дня
+                VBox dayCard = createForecastCard(forecast);
+                forecastCards.getChildren().add(dayCard);
+            }
+
+            forecastContainer.getChildren().add(forecastCards);
+            forecastTitle.setVisible(true);
+
+        } catch (Exception e) {
+            System.err.println("Ошибка при отображении прогноза: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
+     * Создать карточку прогноза на день
+     */
+    private VBox createForecastCard(Forecast forecast) {
+        VBox card = new VBox(8);
+        card.setAlignment(javafx.geometry.Pos.CENTER);
+        card.setPadding(new Insets(15));
+        card.setStyle("-fx-background-color: rgba(255, 255, 255, 0.9); " +
+                "-fx-background-radius: 15; " +
+                "-fx-border-radius: 15; " +
+                "-fx-border-color: #3498DB; " +
+                "-fx-border-width: 1;");
+        card.setMinWidth(150);
+
+        // День недели и дата
+        Label dayLabel = new Label(forecast.getDayOfWeek());
+        dayLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;");
+
+        Label dateLabel = new Label(forecast.getFormattedDate());
+        dateLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #7F8C8D;");
+
+        // Иконка погоды
+        ImageView iconView = new ImageView();
+        iconView.setFitWidth(50);
+        iconView.setFitHeight(50);
+        iconView.setPreserveRatio(true);
+
+        // Загружаем иконку
+        String iconUrl = forecast.getIconUrl();
+        if (iconUrl != null && !iconUrl.isEmpty()) {
+            try {
+                Image icon = new Image(iconUrl, true); // true для асинхронной загрузки
+                iconView.setImage(icon);
+            } catch (Exception e) {
+                System.err.println("Ошибка загрузки иконки: " + e.getMessage());
+            }
+        }
+
+        // Температура
+        Label tempLabel = new Label(forecast.getFormattedTempDay());
+        tempLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #E74C3C;");
+
+        // Диапазон температур
+        Label tempRangeLabel = new Label(forecast.getFormattedTempRange());
+        tempRangeLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7F8C8D;");
+
+        // Описание погоды
+        Label descriptionLabel = new Label(forecast.getDescription());
+        descriptionLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #34495E;");
+        descriptionLabel.setWrapText(true);
+        descriptionLabel.setMaxWidth(120);
+
+        // Детали
+        VBox detailsBox = new VBox(3);
+        detailsBox.setAlignment(javafx.geometry.Pos.CENTER);
+
+        // Вероятность осадков
+        if (forecast.getPop() > 0) {
+            HBox precipitationBox = new HBox(5);
+            precipitationBox.setAlignment(javafx.geometry.Pos.CENTER);
+
+            Label precipIcon = new Label("💧");
+            Label precipLabel = new Label(forecast.getFormattedPop());
+            precipLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #3498DB;");
+
+            precipitationBox.getChildren().addAll(precipIcon, precipLabel);
+            detailsBox.getChildren().add(precipitationBox);
+        }
+
+        // Влажность
+        HBox humidityBox = new HBox(5);
+        humidityBox.setAlignment(javafx.geometry.Pos.CENTER);
+
+        Label humidityIcon = new Label("💨");
+        Label humidityLabel = new Label(forecast.getHumidity() + "%");
+        humidityLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #27AE60;");
+
+        humidityBox.getChildren().addAll(humidityIcon, humidityLabel);
+        detailsBox.getChildren().add(humidityBox);
+
+        // Собираем карточку
+        card.getChildren().addAll(
+                dayLabel,
+                dateLabel,
+                iconView,
+                tempLabel,
+                tempRangeLabel,
+                descriptionLabel,
+                detailsBox
+        );
+
+        return card;
+    }
+
+    /**
+     * Загрузить и отобразить прогноз на 4 дня
+     */
+    private void loadForecast(City city) {
+        new Thread(() -> {
+            try {
+                System.out.println("Загрузка прогноза для города: " + city.getName());
+
+                List<Forecast> forecasts = weatherService.getForecastForCity(city);
+
+                Platform.runLater(() -> {
+                    if (!forecasts.isEmpty()) {
+                        displayForecast(forecasts);
+                        forecastTitle.setVisible(true);
+                        System.out.println("Прогноз отображен для: " + city.getName());
+                    } else {
+                        forecastTitle.setVisible(false);
+                        forecastContainer.getChildren().clear();
+                        System.out.println("Не удалось получить прогноз для: " + city.getName());
+                    }
+                });
+
+            } catch (Exception e) {
+                System.err.println("Ошибка при загрузке прогноза: " + e.getMessage());
+                e.printStackTrace();
+                Platform.runLater(() -> {
+                    forecastTitle.setVisible(false);
+                    forecastContainer.getChildren().clear();
+                });
+            }
+        }).start();
     }
 
     /**

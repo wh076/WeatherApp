@@ -1,6 +1,7 @@
 package org.example.weatherapp.service;
 
 import org.example.weatherapp.model.City;
+import org.example.weatherapp.model.Forecast;
 import org.example.weatherapp.model.WeatherData;
 import org.example.weatherapp.util.ApiClient;
 import org.example.weatherapp.util.JsonParser;
@@ -24,18 +25,13 @@ public class WeatherService {
         try {
             System.out.println("Поиск погоды для города: " + cityName + ", страна: " + countryCode);
 
-            // 1. Сначала ищем координаты города через геокодинг
             List<City> cities = searchCities(cityName);
 
             if (cities.isEmpty()) {
                 System.err.println("Город '" + cityName + "' не найден через геокодинг");
-
-                // Пробуем прямой запрос погоды по имени города
-                System.out.println("Пробуем прямой запрос погоды для: " + cityName);
                 return getWeatherDirectly(cityName, countryCode);
             }
 
-            // 2. Выбираем город с учетом кода страны
             City selectedCity = selectCityFromList(cities, countryCode, cityName);
 
             if (selectedCity == null) {
@@ -43,7 +39,6 @@ public class WeatherService {
                 return Optional.empty();
             }
 
-            // 3. Получаем погоду по координатам
             System.out.println("Запрашиваем погоду для: " + selectedCity.getName() +
                     ", lat=" + selectedCity.getLatitude() + ", lon=" + selectedCity.getLongitude());
 
@@ -57,7 +52,6 @@ public class WeatherService {
                 return Optional.empty();
             }
 
-            // 4. Парсим данные
             WeatherData weatherData = JsonParser.parseCurrentWeather(weatherJson, selectedCity);
             System.out.println("Погода успешно получена для: " + selectedCity.getName());
             return Optional.of(weatherData);
@@ -66,6 +60,73 @@ public class WeatherService {
             System.err.println("Ошибка при получении погоды: " + e.getMessage());
             e.printStackTrace();
             return Optional.empty();
+        }
+    }
+
+    /**
+     * Получить прогноз погоды на 4 дня
+     */
+    public List<Forecast> getForecastForCity(City city) {
+        try {
+            System.out.println("Получение прогноза для города: " + city.getName() +
+                    ", lat=" + city.getLatitude() + ", lon=" + city.getLongitude());
+
+            String forecastJson = apiClient.getForecast(city.getLatitude(), city.getLongitude());
+
+            if (forecastJson == null || forecastJson.isEmpty()) {
+                System.err.println("Пустой ответ при запросе прогноза для " + city.getName());
+                return new ArrayList<>();
+            }
+
+            // Логируем часть ответа для отладки
+            System.out.println("Ответ прогноза (первые 300 символов): " +
+                    forecastJson.substring(0, Math.min(300, forecastJson.length())));
+
+            List<Forecast> forecasts = JsonParser.parseForecast(forecastJson);
+            System.out.println("Прогноз получен для: " + city.getName() + ", дней: " + forecasts.size());
+
+            // Логируем детали прогнозов
+            for (Forecast forecast : forecasts) {
+                System.out.println("Прогноз на " + forecast.getDate() + ": " +
+                        forecast.getTempDay() + "°C днем, " + forecast.getTempNight() + "°C ночью, " +
+                        forecast.getDescription());
+            }
+
+            return forecasts;
+
+        } catch (Exception e) {
+            System.err.println("Ошибка при получении прогноза: " + e.getMessage());
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Получить прогноз для города по имени
+     */
+    public List<Forecast> getForecastForCity(String cityName, String countryCode) {
+        try {
+            System.out.println("Получение прогноза для города: " + cityName + ", страна: " + countryCode);
+
+            List<City> cities = searchCities(cityName);
+
+            if (cities.isEmpty()) {
+                System.err.println("Город '" + cityName + "' не найден");
+                return new ArrayList<>();
+            }
+
+            City selectedCity = selectCityFromList(cities, countryCode, cityName);
+
+            if (selectedCity == null) {
+                System.err.println("Не удалось выбрать город для прогноза");
+                return new ArrayList<>();
+            }
+
+            return getForecastForCity(selectedCity);
+
+        } catch (Exception e) {
+            System.err.println("Ошибка при получении прогноза по имени: " + e.getMessage());
+            return new ArrayList<>();
         }
     }
 
@@ -109,7 +170,6 @@ public class WeatherService {
                 return Optional.empty();
             }
 
-            // Создаем временный объект города
             City city = new City();
             city.setName(cityName);
             city.setCountryCode(countryCode != null ? countryCode : "Unknown");
@@ -130,7 +190,6 @@ public class WeatherService {
     private City selectCityFromList(List<City> cities, String countryCode, String originalQuery) {
         System.out.println("Выбор города из " + cities.size() + " вариантов, код страны: " + countryCode);
 
-        // Если код страны не указан, берем первый город
         if (countryCode == null || countryCode.isEmpty()) {
             City city = cities.get(0);
             System.out.println("Код страны не указан, выбираем первый город: " +
@@ -138,7 +197,6 @@ public class WeatherService {
             return city;
         }
 
-        // Ищем город с точным совпадением кода страны
         for (City city : cities) {
             if (city.getCountryCode() != null &&
                     city.getCountryCode().equalsIgnoreCase(countryCode)) {
@@ -148,7 +206,6 @@ public class WeatherService {
             }
         }
 
-        // Ищем город, где название точно совпадает с запросом
         for (City city : cities) {
             if (city.getName().equalsIgnoreCase(originalQuery)) {
                 System.out.println("Найден город с точным совпадением имени: " +
@@ -157,7 +214,6 @@ public class WeatherService {
             }
         }
 
-        // Если ничего не нашли, берем первый город
         City city = cities.get(0);
         System.out.println("Не найден город с кодом страны '" + countryCode +
                 "', выбираем первый: " + city.getName() + ", " + city.getCountryCode());
