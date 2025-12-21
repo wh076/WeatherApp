@@ -8,6 +8,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import org.example.weatherapp.model.City;
 import org.example.weatherapp.model.WeatherData;
+import org.example.weatherapp.service.LocationService;
 import org.example.weatherapp.service.WeatherService;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ public class MainController {
     @FXML private VBox forecastContainer;
 
     private WeatherService weatherService;
+    private LocationService locationService;
     private final ObservableList<String> suggestions = FXCollections.observableArrayList();
 
     @FXML
@@ -43,8 +45,9 @@ public class MainController {
         System.out.println("Инициализация MainController");
 
         try {
-            // Инициализация сервиса погоды
+            // Инициализация сервисов
             weatherService = new WeatherService();
+            locationService = new LocationService();
 
             // Проверяем соединение с API
             boolean connected = weatherService.testConnection();
@@ -72,6 +75,9 @@ public class MainController {
 
             System.out.println("MainController инициализирован успешно");
 
+            // Автоматически определяем местоположение и показываем погоду
+            Platform.runLater(this::loadWeatherForCurrentLocation);
+
         } catch (Exception e) {
             System.err.println("Ошибка при инициализации контроллера: " + e.getMessage());
             e.printStackTrace();
@@ -80,6 +86,9 @@ public class MainController {
         }
     }
 
+    /**
+     * Настройка системы автодополнения
+     */
     private void setupSuggestions() {
         // Реакция на ввод текста
         searchField.textProperty().addListener((observable, oldValue, newValue) -> {
@@ -105,6 +114,9 @@ public class MainController {
         searchField.setOnAction(event -> searchWeather());
     }
 
+    /**
+     * Поиск подсказок для автодополнения
+     */
     private void searchSuggestions(String query) {
         new Thread(() -> {
             try {
@@ -139,6 +151,72 @@ public class MainController {
 
             } catch (Exception e) {
                 System.err.println("Ошибка при поиске предложений: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    /**
+     * Загрузить погоду для текущего местоположения пользователя
+     */
+    private void loadWeatherForCurrentLocation() {
+        System.out.println("Определение местоположения пользователя...");
+
+        // Показываем загрузку
+        showLoading(true);
+        weatherInfoBox.setVisible(false);
+        forecastTitle.setVisible(false);
+
+        new Thread(() -> {
+            try {
+                // Определяем город по IP
+                City currentCity = locationService.getCurrentLocationCity();
+
+                if (currentCity != null) {
+                    final String cityName = currentCity.getName();
+                    final String countryCode = currentCity.getCountryCode();
+
+                    System.out.println("Определен город: " + cityName + ", " + countryCode);
+
+                    // Устанавливаем в поле поиска
+                    Platform.runLater(() -> {
+                        if (countryCode != null && !countryCode.isEmpty()) {
+                            searchField.setText(cityName + ", " + countryCode);
+                        } else {
+                            searchField.setText(cityName);
+                        }
+                    });
+
+                    // Получаем погоду для этого города
+                    Optional<WeatherData> weatherData = weatherService.getWeatherForCity(cityName, countryCode);
+
+                    Platform.runLater(() -> {
+                        showLoading(false);
+
+                        if (weatherData.isPresent()) {
+                            updateWeatherDisplay(weatherData.get());
+                            weatherInfoBox.setVisible(true);
+                            System.out.println("Погода успешно загружена для местоположения: " + cityName);
+                        } else {
+                            // Если не удалось получить погоду для текущего города,
+                            // показываем приветственное сообщение
+                            weatherInfoBox.setVisible(false);
+                            System.out.println("Не удалось получить погоду для местоположения: " + cityName);
+                            showWelcomeMessage();
+                        }
+                    });
+                } else {
+                    Platform.runLater(() -> {
+                        showLoading(false);
+                        showWelcomeMessage();
+                    });
+                }
+
+            } catch (Exception e) {
+                System.err.println("Ошибка при определении местоположения: " + e.getMessage());
+                Platform.runLater(() -> {
+                    showLoading(false);
+                    showWelcomeMessage();
+                });
             }
         }).start();
     }
@@ -216,6 +294,9 @@ public class MainController {
         }).start();
     }
 
+    /**
+     * Обновить отображение данных о погоде
+     */
     private void updateWeatherDisplay(WeatherData weatherData) {
         try {
             // Обновляем основные поля
@@ -257,6 +338,40 @@ public class MainController {
         }
     }
 
+    /**
+     * Показать приветственное сообщение
+     */
+    private void showWelcomeMessage() {
+        // Можно показать приветственное сообщение или подсказки
+        System.out.println("Показываем приветственное сообщение");
+
+        // Очищаем поле поиска
+        searchField.clear();
+        searchField.setPromptText("Введите город (например: Москва или London, GB)");
+
+        // Показываем подсказку
+        showAlert("Добро пожаловать!",
+                "Добро пожаловать в Weather App!\n\n" +
+                        "Введите название города в поле поиска.\n" +
+                        "Для более точного поиска укажите код страны:\n" +
+                        "• Москва или London\n" +
+                        "• London, GB (Великобритания)\n" +
+                        "• New York, US (США)\n" +
+                        "• Paris, FR (Франция)\n\n" +
+                        "Приложение попытается определить ваш город автоматически.");
+    }
+
+    /**
+     * Показать/скрыть индикатор загрузки
+     */
+    private void showLoading(boolean show) {
+        loadingBox.setVisible(show);
+        searchButton.setDisable(show);
+    }
+
+    /**
+     * Сделать первую букву заглавной
+     */
     private String capitalizeFirstLetter(String text) {
         if (text == null || text.isEmpty()) {
             return text;
@@ -264,11 +379,9 @@ public class MainController {
         return text.substring(0, 1).toUpperCase() + text.substring(1);
     }
 
-    private void showLoading(boolean show) {
-        loadingBox.setVisible(show);
-        searchButton.setDisable(show);
-    }
-
+    /**
+     * Показать информационное окно
+     */
     private void showAlert(String title, String message) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
