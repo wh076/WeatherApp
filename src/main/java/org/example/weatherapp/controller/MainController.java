@@ -3,8 +3,14 @@ package org.example.weatherapp.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-public class MainController {  // ← Имя класса MainController
+public class MainController {
+    private static final Logger logger = LoggerFactory.getLogger(MainController.class);
+    private static final Logger userLogger = LoggerFactory.getLogger("USER");
+
+    // ВАЖНО: Эти поля должны быть аннотированы @FXML
     @FXML
     private Button testButton;
 
@@ -15,13 +21,21 @@ public class MainController {  // ← Имя класса MainController
 
     @FXML
     public void initialize() {
-        System.out.println("MainController инициализирован");
+        logger.info("MainController инициализирован");
+        userLogger.info("Пользовательский интерфейс загружен");
 
+        // Настройка кнопки
         testButton.setOnAction(event -> {
             clickCount++;
-            System.out.println("Кнопка нажата: " + clickCount + " раз");
+            userLogger.info("Пользователь нажал кнопку ({} раз)", clickCount);
             statusLabel.setText("Нажато: " + clickCount + " раз");
             testButton.setText("Тест (" + clickCount + ")");
+
+            if (clickCount >= 3) {
+                logger.warn("Активное тестирование: {} нажатий", clickCount);
+            }
         });
+
+        logger.debug("Кнопка настроена");
     }
 }
