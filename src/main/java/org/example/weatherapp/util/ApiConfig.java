@@ -5,7 +5,7 @@ package org.example.weatherapp.util;
  */
 public class ApiConfig {
     // Конфигурация API
-    public static final String API_KEY = "222551e0a67edb6a50c27d0d37d1e122";
+    public static final String API_KEY = ConfigLoader.getOpenWeatherApiKey();
     public static final String BASE_URL = "https://api.openweathermap.org";
     public static final String CURRENT_WEATHER_URL = BASE_URL + "/data/2.5/weather";
     public static final String FORECAST_URL = BASE_URL + "/data/2.5/forecast";  // 5-day forecast
