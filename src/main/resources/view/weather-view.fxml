@@ -30,8 +30,11 @@
 
         <Button text="⟳"
                 style="-fx-background-color: #2ECC71; -fx-text-fill: white; -fx-min-width: 40; -fx-background-radius: 20;"
-                onAction="#onRefresh"
-                tooltip="Обновить"/>
+                onAction="#onRefresh">
+            <tooltip>
+                <Tooltip text="Обновить погоду"/>
+            </tooltip>
+        </Button>
     </HBox>
 
     <!-- Список предложений -->
@@ -74,7 +77,7 @@
                        style="-fx-font-size: 16px; -fx-text-fill: #7F8C8D;"
                        GridPane.rowIndex="0" GridPane.columnIndex="0"/>
                 <Label fx:id="feelsLikeLabel"
-                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-follow-color: #2C3E50;"
                        GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
                 <!-- Влажность -->
@@ -82,7 +85,7 @@
                        style="-fx-font-size: 16px; -fx-text-fill: #7F8C8D;"
                        GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                 <Label fx:id="humidityLabel"
-                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-follow-color: #2C3E50;"
                        GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
                 <!-- Давление -->
@@ -90,7 +93,7 @@
                        style="-fx-font-size: 16px; -fx-text-fill: #7F8C8D;"
                        GridPane.rowIndex="2" GridPane.columnIndex="0"/>
                 <Label fx:id="pressureLabel"
-                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-follow-color: #2C3E50;"
                        GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
                 <!-- Ветер -->
@@ -98,7 +101,7 @@
                        style="-fx-font-size: 16px; -fx-text-fill: #7F8C8D;"
                        GridPane.rowIndex="3" GridPane.columnIndex="0"/>
                 <Label fx:id="windLabel"
-                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-follow-color: #2C3E50;"
                        GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
                 <!-- Видимость -->
@@ -106,7 +109,7 @@
                        style="-fx-font-size: 16px; -fx-text-fill: #7F8C8D;"
                        GridPane.rowIndex="4" GridPane.columnIndex="0"/>
                 <Label fx:id="visibilityLabel"
-                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2C3E50;"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-follow-color: #2C3E50;"
                        GridPane.rowIndex="4" GridPane.columnIndex="1"/>
             </GridPane>
         </HBox>

@@ -26,23 +26,32 @@ public class HttpClient {
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(5000);
         connection.setReadTimeout(10000);
-        connection.setRequestProperty("User-Agent", "WeatherApp/1.0");
 
         int responseCode = connection.getResponseCode();
         logger.debug("HTTP Response Code: {}", responseCode);
 
         if (responseCode == HttpURLConnection.HTTP_OK) {
-            BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-            String inputLine;
-            StringBuilder response = new StringBuilder();
+            BufferedReader in = null;
+            try {
+                in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                String inputLine;
+                StringBuilder response = new StringBuilder();
 
-            while ((inputLine = in.readLine()) != null) {
-                response.append(inputLine);
+                while ((inputLine = in.readLine()) != null) {
+                    response.append(inputLine);
+                }
+
+                logger.debug("Получен ответ длиной {} символов", response.length());
+                return response.toString();
+            } finally {
+                if (in != null) {
+                    try {
+                        in.close();
+                    } catch (IOException e) {
+                        logger.error("Ошибка закрытия потока", e);
+                    }
+                }
             }
-            in.close();
-
-            logger.debug("Получен ответ длиной {} символов", response.length());
-            return response.toString();
 
         } else if (responseCode == 401) {
             logger.error("Ошибка авторизации API. Проверьте API ключ");
