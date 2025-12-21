@@ -16,7 +16,6 @@ public class Forecast {
     private String description;
     private String iconCode;
 
-    // Конструкторы
     public Forecast() {}
 
     public Forecast(LocalDate date, String description, String iconCode) {

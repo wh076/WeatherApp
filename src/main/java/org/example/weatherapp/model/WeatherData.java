@@ -19,7 +19,6 @@ public class WeatherData {
     private String iconCode;
     private LocalDateTime timestamp;
 
-    // Конструкторы
     public WeatherData() {}
 
     // Геттеры и сеттеры
@@ -62,6 +61,6 @@ public class WeatherData {
     @Override
     public String toString() {
         return String.format("Погода в %s: %.1f°C, %s",
-                city.getName(), temperature, description);
+                city != null ? city.getName() : "Unknown", temperature, description);
     }
 }

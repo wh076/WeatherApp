@@ -11,7 +11,6 @@ public class City {
     private double latitude;
     private double longitude;
 
-    // Конструкторы
     public City() {}
 
     public City(String name, String country, String countryCode, double latitude, double longitude) {
@@ -43,6 +42,6 @@ public class City {
 
     @Override
     public String toString() {
-        return String.format("%s, %s", name, country);
+        return name + ", " + country;
     }
 }
