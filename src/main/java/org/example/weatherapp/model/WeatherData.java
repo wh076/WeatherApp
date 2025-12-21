@@ -2,132 +2,175 @@ package org.example.weatherapp.model;
 
 import java.time.LocalDateTime;
 
-/**
- * Модель текущей погоды
- */
 public class WeatherData {
+    private int id;
     private City city;
+    private LocalDateTime timestamp;
     private double temperature;
     private double feelsLike;
     private double tempMin;
     private double tempMax;
-    private int humidity;
     private double pressure;
+    private int humidity;
+    private double visibility;
     private double windSpeed;
     private String windDirection;
+    private int cloudiness;
     private String description;
     private String iconCode;
-    private LocalDateTime timestamp;
-    private int visibility; // км
-    private int cloudiness; // %
-    private String sunrise; // время восхода
-    private String sunset;  // время заката
+    private String sunrise;
+    private String sunset;
 
+    // Конструкторы
     public WeatherData() {}
 
-    // Геттеры и сеттеры для существующих полей...
-
-    // Дополняем геттеры и сеттеры:
-    public int getVisibility() { return visibility; }
-    public void setVisibility(int visibility) { this.visibility = visibility; }
-
-    public int getCloudiness() { return cloudiness; }
-    public void setCloudiness(int cloudiness) { this.cloudiness = cloudiness; }
-
-    public String getSunrise() { return sunrise; }
-    public void setSunrise(String sunrise) { this.sunrise = sunrise; }
-
-    public String getSunset() { return sunset; }
-    public void setSunset(String sunset) { this.sunset = sunset; }
-
-    /**
-     * Получить URL иконки погоды
-     */
-    public String getIconUrl() {
-        if (iconCode != null && !iconCode.isEmpty()) {
-            return "https://openweathermap.org/img/wn/" + iconCode + "@2x.png";
-        }
-        return null;
+    public WeatherData(City city, double temperature, String description) {
+        this.city = city;
+        this.temperature = temperature;
+        this.description = description;
+        this.timestamp = LocalDateTime.now();
     }
 
-    /**
-     * Получить температуру в отформатированном виде
-     */
-    public String getFormattedTemperature() {
-        return String.format("%.1f°C", temperature);
+    // Геттеры и сеттеры
+    public int getId() {
+        return id;
     }
 
-    /**
-     * Получить ощущаемую температуру
-     */
-    public String getFormattedFeelsLike() {
-        return String.format("%.1f°C", feelsLike);
+    public void setId(int id) {
+        this.id = id;
     }
 
-    /**
-     * Получить диапазон температур
-     */
-    public String getTemperatureRange() {
-        return String.format("%.1f°C / %.1f°C", tempMin, tempMax);
+    public City getCity() {
+        return city;
     }
 
-    /**
-     * Получить форматированную скорость ветра
-     */
-    public String getFormattedWindSpeed() {
-        return String.format("%.1f м/с", windSpeed);
+    public void setCity(City city) {
+        this.city = city;
     }
 
-    /**
-     * Получить форматированное давление
-     */
-    public String getFormattedPressure() {
-        return String.format("%.0f гПа", pressure);
+    public LocalDateTime getTimestamp() {
+        return timestamp;
     }
 
-    // Существующие геттеры и сеттеры (уже были в твоем коде)
-    public City getCity() { return city; }
-    public void setCity(City city) { this.city = city; }
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
 
-    public double getTemperature() { return temperature; }
-    public void setTemperature(double temperature) { this.temperature = temperature; }
+    public double getTemperature() {
+        return temperature;
+    }
 
-    public double getFeelsLike() { return feelsLike; }
-    public void setFeelsLike(double feelsLike) { this.feelsLike = feelsLike; }
+    public void setTemperature(double temperature) {
+        this.temperature = temperature;
+    }
 
-    public double getTempMin() { return tempMin; }
-    public void setTempMin(double tempMin) { this.tempMin = tempMin; }
+    public double getFeelsLike() {
+        return feelsLike;
+    }
 
-    public double getTempMax() { return tempMax; }
-    public void setTempMax(double tempMax) { this.tempMax = tempMax; }
+    public void setFeelsLike(double feelsLike) {
+        this.feelsLike = feelsLike;
+    }
 
-    public int getHumidity() { return humidity; }
-    public void setHumidity(int humidity) { this.humidity = humidity; }
+    public double getTempMin() {
+        return tempMin;
+    }
 
-    public double getPressure() { return pressure; }
-    public void setPressure(double pressure) { this.pressure = pressure; }
+    public void setTempMin(double tempMin) {
+        this.tempMin = tempMin;
+    }
 
-    public double getWindSpeed() { return windSpeed; }
-    public void setWindSpeed(double windSpeed) { this.windSpeed = windSpeed; }
+    public double getTempMax() {
+        return tempMax;
+    }
 
-    public String getWindDirection() { return windDirection; }
-    public void setWindDirection(String windDirection) { this.windDirection = windDirection; }
+    public void setTempMax(double tempMax) {
+        this.tempMax = tempMax;
+    }
 
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
+    public double getPressure() {
+        return pressure;
+    }
 
-    public String getIconCode() { return iconCode; }
-    public void setIconCode(String iconCode) { this.iconCode = iconCode; }
+    public void setPressure(double pressure) {
+        this.pressure = pressure;
+    }
 
-    public LocalDateTime getTimestamp() { return timestamp; }
-    public void setTimestamp(LocalDateTime timestamp) { this.timestamp = timestamp; }
+    public int getHumidity() {
+        return humidity;
+    }
+
+    public void setHumidity(int humidity) {
+        this.humidity = humidity;
+    }
+
+    public double getVisibility() {
+        return visibility;
+    }
+
+    public void setVisibility(double visibility) {
+        this.visibility = visibility;
+    }
+
+    public double getWindSpeed() {
+        return windSpeed;
+    }
+
+    public void setWindSpeed(double windSpeed) {
+        this.windSpeed = windSpeed;
+    }
+
+    public String getWindDirection() {
+        return windDirection;
+    }
+
+    public void setWindDirection(String windDirection) {
+        this.windDirection = windDirection;
+    }
+
+    public int getCloudiness() {
+        return cloudiness;
+    }
+
+    public void setCloudiness(int cloudiness) {
+        this.cloudiness = cloudiness;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getIconCode() {
+        return iconCode;
+    }
+
+    public void setIconCode(String iconCode) {
+        this.iconCode = iconCode;
+    }
+
+    public String getSunrise() {
+        return sunrise;
+    }
+
+    public void setSunrise(String sunrise) {
+        this.sunrise = sunrise;
+    }
+
+    public String getSunset() {
+        return sunset;
+    }
+
+    public void setSunset(String sunset) {
+        this.sunset = sunset;
+    }
 
     @Override
     public String toString() {
-        return String.format("Погода в %s: %.1f°C, %s (ощущается как %.1f°C)",
-                city != null ? city.getName() : "Unknown",
-                temperature,
-                description != null ? description : "Unknown",
-                feelsLike);
+        return String.format("WeatherData{city=%s, temp=%.1f°C, desc='%s'}",
+                city != null ? city.getName() : "null", temperature, description);
     }
 }
