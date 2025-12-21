@@ -41,3 +41,9 @@ encodings.xml
 
 ### Mac OS ###
 .DS_Store
+
+# Базы данных
+data/
+*.db
+*.mv.db
+*.trace.db
