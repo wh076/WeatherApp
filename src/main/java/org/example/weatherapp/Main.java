@@ -4,68 +4,53 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class Main extends Application {
-    private static final Logger logger = LoggerFactory.getLogger(Main.class);
 
     @Override
-    public void start(Stage stage) {
-        logger.info("Запуск JavaFX приложения...");
+    public void start(Stage primaryStage) throws Exception {
+        System.out.println("Запуск WeatherApp");
 
         try {
-            // Сначала пробуем загрузить новый интерфейс погоды
-            FXMLLoader fxmlLoader = new FXMLLoader(Main.class.getResource("/view/weather-view.fxml"));
-            Parent root = fxmlLoader.load();
+            // Загружаем FXML
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/weather-view.fxml"));
+            Parent root = loader.load();
 
+            // Настраиваем сцену
             Scene scene = new Scene(root, 900, 700);
 
-            stage.setTitle("🌤️ Weather App - Прогноз погоды");
-            stage.setScene(scene);
-            stage.show();
+            // Настраиваем окно
+            primaryStage.setTitle("Weather App");
+            primaryStage.setScene(scene);
+            primaryStage.setMinWidth(800);
+            primaryStage.setMinHeight(600);
 
-            logger.info("Главное окно успешно загружено");
+            // Показываем окно
+            primaryStage.show();
+
+            System.out.println("Приложение успешно запущено");
 
         } catch (Exception e) {
-            logger.error("Ошибка при запуске приложения: {}", e.getMessage());
-
-            // Пробуем загрузить простой интерфейс в случае ошибки
-            try {
-                logger.info("Пробуем загрузить simple fallback интерфейс...");
-                FXMLLoader fallbackLoader = new FXMLLoader(Main.class.getResource("/view/simple-view.fxml"));
-                Parent fallbackRoot = fallbackLoader.load();
-                Scene fallbackScene = new Scene(fallbackRoot, 600, 400);
-                stage.setTitle("Weather App (упрощенный режим)");
-                stage.setScene(fallbackScene);
-                stage.show();
-                logger.info("Simple fallback интерфейс успешно загружен");
-            } catch (Exception ex) {
-                logger.error("Критическая ошибка: не удалось загрузить ни один интерфейс", ex);
-                showSimpleError(stage);
-            }
+            System.err.println("Ошибка при запуске приложения: " + e.getMessage());
+            e.printStackTrace();
+            showErrorDialog("Ошибка запуска",
+                    "Не удалось запустить приложение:\n" + e.getMessage());
         }
     }
 
-    private void showSimpleError(Stage stage) {
-        VBox vbox = new VBox();
-        vbox.setSpacing(10);
-        vbox.setPadding(new Insets(20));
-        vbox.getChildren().add(new Label("❌ Ошибка загрузки интерфейса"));
-        vbox.getChildren().add(new Label("Запустите приложение через Launcher"));
-
-        Scene errorScene = new Scene(vbox, 400, 200);
-        stage.setScene(errorScene);
-        stage.setTitle("Weather App - Ошибка");
-        stage.show();
+    private void showErrorDialog(String title, String message) {
+        javafx.application.Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
     }
 
     public static void main(String[] args) {
-        logger.info("Точка входа в приложение");
-        launch();
+        launch(args);
     }
 }
