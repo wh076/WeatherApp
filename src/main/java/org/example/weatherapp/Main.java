@@ -18,12 +18,21 @@ public class Main extends Application {
         logger.info("Запуск JavaFX приложения...");
 
         try {
-            // ВАЖНО: путь должен быть /view/main-view.fxml
-            FXMLLoader fxmlLoader = new FXMLLoader(Main.class.getResource("/view/main-view.fxml"));
+            // Загружаем новый FXML с интерфейсом погоды
+            FXMLLoader fxmlLoader = new FXMLLoader(Main.class.getResource("/view/weather-view.fxml"));
             Parent root = fxmlLoader.load();
 
-            Scene scene = new Scene(root, 800, 600);
-            stage.setTitle("Weather App");
+            Scene scene = new Scene(root, 900, 700);
+
+            // Настройка сцены для закрытия
+            stage.setOnCloseRequest(event -> {
+                org.example.weatherapp.controller.MainController controller = fxmlLoader.getController();
+                if (controller != null) {
+                    controller.shutdown();
+                }
+            });
+
+            stage.setTitle("🌤️ Weather App - Прогноз погоды");
             stage.setScene(scene);
             stage.show();
 
@@ -31,7 +40,19 @@ public class Main extends Application {
 
         } catch (Exception e) {
             logger.error("Ошибка при запуске приложения", e);
-            throw e;
+            // Пробуем загрузить старый интерфейс в случае ошибки
+            try {
+                FXMLLoader fallbackLoader = new FXMLLoader(Main.class.getResource("/view/main-view.fxml"));
+                Parent fallbackRoot = fallbackLoader.load();
+                Scene fallbackScene = new Scene(fallbackRoot, 800, 600);
+                stage.setTitle("Weather App (режим совместимости)");
+                stage.setScene(fallbackScene);
+                stage.show();
+                logger.warn("Загружен fallback интерфейс из-за ошибки: {}", e.getMessage());
+            } catch (Exception ex) {
+                logger.error("Критическая ошибка: не удалось загрузить ни один интерфейс", ex);
+                throw ex;
+            }
         }
     }
 
